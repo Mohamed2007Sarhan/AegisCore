@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisCore - Enterprise Security Platform</title>
+    <!-- Google Fonts for premium typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Chart.js for premium analytics visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="light-theme">
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-wrapper">
+        <div class="login-card">
+            <div class="logo-header">
+                <span class="shield-icon">🛡️</span>
+                <h1>AegisCore</h1>
+                <p>Enterprise Autonomous Security Platform</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username / Email</label>
+                    <input type="text" id="username" placeholder="e.g. admin" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="e.g. security_password" required autocomplete="current-password">
+                </div>
+                <div class="form-row">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="remember-me">
+                        <span class="checkmark"></span>
+                        Remember Session
+                    </label>
+                </div>
+                <div id="login-error" class="error-msg" style="display: none;"></div>
+                <button type="submit" id="btn-login" class="btn-primary">
+                    <span class="spinner" style="display: none;"></span>
+                    Authenticate Session
+                </button>
+            </form>
+            <div class="login-footer">
+                <p>Authorized access only. All activities are logged.</p>
+                <div class="demo-creds">
+                    <span>Demo: <strong>admin</strong> / <strong>security_password</strong> (Full RBAC)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main SOC Shell -->
+    <div id="app-shell" class="app-wrapper" style="display: none;">
+        <!-- Top Navigation -->
+        <header class="top-nav">
+            <div class="nav-left">
+                <div class="logo-area">
+                    <span class="shield-logo">🛡️</span>
+                    <span class="logo-text">AegisCore</span>
+                    <span class="badge badge-success">CLUSTER ACTIVE</span>
+                </div>
+                <div class="global-search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="global-search" placeholder="Search servers, agents, CVEs, logs...">
+                </div>
+            </div>
+            <div class="nav-right">
+                <div class="system-status-indicator">
+                    <span class="status-pulse"></span>
+                    <span class="status-lbl">SYS HEALTH: 94%</span>
+                </div>
+                <div class="notification-trigger" id="notify-bell">
+                    <span class="bell-icon">🔔</span>
+                    <span class="notify-badge" id="notify-count">0</span>
+                </div>
+                <div class="user-menu-trigger" id="user-dropdown-btn">
+                    <div class="user-avatar" id="user-avatar-lbl">A</div>
+                    <div class="user-info">
+                        <span class="user-name" id="user-display-name">Admin</span>
+                        <span class="user-role" id="user-display-role">Administrator</span>
+                    </div>
+                </div>
+                <button id="btn-logout" class="btn-logout" title="Log Out">Log Out</button>
+            </div>
+        </header>
+
+        <div class="layout-container">
+            <!-- Left Sidebar Navigation -->
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <button class="nav-item active" data-tab="dashboard">
+                        <span class="icon">📊</span> Security Dashboard
+                    </button>
+                    <button class="nav-item" data-tab="servers">
+                        <span class="icon">🖥️</span> Server Management
+                    </button>
+                    <button class="nav-item" data-tab="agents">
+                        <span class="icon">🤖</span> Agent Fleet
+                    </button>
+                    <button class="nav-item" data-tab="incidents">
+                        <span class="icon">🚨</span> Incident Center
+                    </button>
+                    <button class="nav-item" data-tab="vulnerabilities">
+                        <span class="icon">🧬</span> Vulnerabilities
+                    </button>
+                    <button class="nav-item" data-tab="threat-intel">
+                        <span class="icon">🕸️</span> Threat Intelligence
+                    </button>
+                    <button class="nav-item" data-tab="soc-command">
+                        <span class="icon">🛰️</span> SOC Command Center
+                    </button>
+                    <button class="nav-item" data-tab="ai-workspace">
+                        <span class="icon">💬</span> AI SOC Chat
+                    </button>
+                    <button class="nav-item" data-tab="knowledge-graph">
+                        <span class="icon">🕸️</span> Topology Graph
+                    </button>
+                    <button class="nav-item" data-tab="analytics">
+                        <span class="icon">📈</span> Security Metrics
+                    </button>
+                    <button class="nav-item" data-tab="dashboard-builder">
+                        <span class="icon">🧩</span> Widget Builder
+                    </button>
+                    <button class="nav-item" data-tab="reports-tab">
+                        <span class="icon">📋</span> Technical Reports
+                    </button>
+                    <button class="nav-item" data-tab="admin-dashboard">
+                        <span class="icon">👑</span> Admin Dashboard
+                    </button>
+                    <button class="nav-item" data-tab="org-management">
+                        <span class="icon">🏢</span> Organizations
+                    </button>
+                    <button class="nav-item" data-tab="team-management">
+                        <span class="icon">👥</span> Security Teams
+                    </button>
+                    <button class="nav-item" data-tab="api-keys">
+                        <span class="icon">🔑</span> API Keys Control
+                    </button>
+                    <button class="nav-item" data-tab="webhook-center">
+                        <span class="icon">🔗</span> Webhook Integrations
+                    </button>
+                    <button class="nav-item" data-tab="plugin-marketplace">
+                        <span class="icon">🔌</span> Integrations Marketplace
+                    </button>
+                    <button class="nav-item" data-tab="audit-center">
+                        <span class="icon">🕵️</span> Audit Center
+                    </button>
+                    <button class="nav-item" data-tab="requests">
+                        <span class="icon">🔑</span> Request Center
+                    </button>
+                    <button class="nav-item" data-tab="service-inventory">
+                        <span class="icon">📁</span> Services Inventory
+                    </button>
+                    <button class="nav-item" data-tab="agent-manager">
+                        <span class="icon">🤖</span> AI Agent Settings
+                    </button>
+                    <button class="nav-item" data-tab="web-protection">
+                        <span class="icon">🕸️</span> Web WAF Protection
+                    </button>
+                    <button class="nav-item" data-tab="user-activity">
+                        <span class="icon">📊</span> Activity Monitor
+                    </button>
+                    <button class="nav-item" data-tab="platform-health">
+                        <span class="icon">❤️</span> Platform Health
+                    </button>
+                    <button class="nav-item" data-tab="settings">
+                        <span class="icon">⚙️</span> User Settings
+                    </button>
+                </nav>
+                <div class="sidebar-footer">
+                    <span class="version-lbl">v1.12.0 Stable</span>
+                </div>
+            </aside>
+
+            <!-- Main Content Pane -->
+            <main class="main-content" id="main-content-pane">
+                <!-- Tabs will load dynamically here -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Onboarding Guide Modal -->
+    <div id="onboarding-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <h2>🛡️ AegisCore Setup Wizard</h2>
+            <p>Welcome to your next-generation Autonomous Security platform. Let's configure your environment in 3 quick steps:</p>
+            <div class="onboarding-step-box" id="onboarding-steps-container">
+                <!-- Injected dynamically via JS -->
+            </div>
+            <div class="card-header-flex" style="margin-top: 20px;">
+                <button class="btn-sm btn-reject" id="btn-onboard-skip">Skip Onboarding</button>
+                <button class="btn-sm btn-approve" id="btn-onboard-next">Next Step</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Fallback Modal -->
+    <div id="error-fallback-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card error-card">
+            <h2>⚠️ System Disconnect</h2>
+            <p id="error-fallback-msg">Unable to connect to the AegisCore security service.</p>
+            <button class="btn-sm btn-approve" onclick="window.location.reload()" style="margin-top: 15px;">Retry Connection</button>
+        </div>
+    </div>
+
+    <!-- Notification Slider Pane -->
+    <div id="notify-pane" class="sliding-pane">
+        <div class="pane-header">
+            <h3>System Notifications</h3>
+            <button class="close-pane" id="close-notify-pane">✕</button>
+        </div>
+        <div class="pane-body" id="notify-list">
+            <!-- Notifications injected dynamically -->
+        </div>
+    </div>
+</body>
+</html>

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
 	"net/http"
 	"strconv"
 	"strings"
@@ -53,6 +54,19 @@ import (
 	"security-core/internal/security-testing"
 	"security-core/internal/attack-simulation"
 	"security-core/internal/compliance"
+
+	// Phase 11C Enterprise Additions
+	tenant "security-core/internal/multi-tenant"
+	permission "security-core/internal/permission-engine"
+	plugins "security-core/internal/plugins"
+	updatemanager "security-core/internal/update-manager"
+	secrets "security-core/internal/secrets"
+
+	// Final Hardening Phase Additions
+	servicemanager "security-core/internal/service-manager"
+	agentmanager "security-core/internal/agent-manager"
+	runtimeprotection "security-core/internal/runtime-protection"
+	background "security-core/internal/background"
 )
 
 type Server struct {
@@ -100,6 +114,19 @@ type Server struct {
 	upgrader     websocket.Upgrader
 	subscribers  map[chan models.SecurityEvent]bool
 	subMu        sync.Mutex
+
+	// Phase 11C Managers
+	tenantMgr   *tenant.TenantManager
+	pluginMgr   *plugins.PluginManager
+	updateMgr   *updatemanager.UpdateManager
+	secretMgr   *secrets.SecretManager
+	permEngine  *permission.PermissionEngine
+
+	// Final Hardening Managers
+	srvInventory *servicemanager.ServiceInventoryManager
+	agentMgr     *agentmanager.AgentManager
+	wafProtect   *runtimeprotection.WAFProtection
+	trayDaemon   *background.BackgroundTrayDaemon
 }
 
 // NewServer creates a new Server instance.
@@ -154,6 +181,16 @@ func NewServer(log *logger.Logger, eb eventbus.EventBus, st storage.Storage, col
 			},
 		},
 		subscribers: make(map[chan models.SecurityEvent]bool),
+		tenantMgr:   tenant.NewTenantManager(log),
+		pluginMgr:   plugins.NewPluginManager(log),
+		updateMgr:   updatemanager.NewUpdateManager(log),
+		secretMgr:   secrets.NewSecretManager(log),
+		permEngine:  permission.NewPermissionEngine(log),
+
+		srvInventory: servicemanager.NewServiceInventoryManager(log),
+		agentMgr:     agentmanager.NewAgentManager(log),
+		wafProtect:   runtimeprotection.NewWAFProtection(log),
+		trayDaemon:   background.NewBackgroundTrayDaemon(log),
 	}
 }
 
@@ -196,6 +233,21 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/integrity/status", s.secure(s.authenticate(s.handleIntegrityStatus)))
 	mux.HandleFunc("/audit/report", s.secure(s.authenticate(s.handleAuditReport)))
 	mux.HandleFunc("/security/tests", s.secure(s.authenticate(s.handleSecurityTests)))
+	mux.HandleFunc("/api/login", s.secure(s.handleLogin))
+	mux.HandleFunc("/api/tenants", s.secure(s.authenticate(s.handleTenants)))
+	mux.HandleFunc("/api/plugins", s.secure(s.authenticate(s.handlePlugins)))
+	mux.HandleFunc("/api/updates", s.secure(s.authenticate(s.handleUpdates)))
+	mux.HandleFunc("/api/services", s.secure(s.authenticate(s.handleServices)))
+	mux.HandleFunc("/api/update/trigger", s.secure(s.authenticate(s.handleTriggerUpdate)))
+	mux.HandleFunc("/api/agent/policy", s.secure(s.authenticate(s.handleAgentPolicy)))
+	mux.HandleFunc("/api/protection/stats", s.secure(s.authenticate(s.handleProtectionStats)))
+	mux.HandleFunc("/api/config/ai-key", s.secure(s.authenticate(s.handleAIKey)))
+
+
+
+	// Static web assets handler (served directly)
+	fs := http.FileServer(http.Dir("web"))
+	mux.Handle("/", fs)
 }
 
 // Middleware: Secure headers and error recovery
@@ -1042,3 +1094,187 @@ func (s *Server) handleSecurityTests(w http.ResponseWriter, r *http.Request) {
 	results := s.tester.RunSecurityChecks("complex_secret_passphrase", "token-agent-coor")
 	_ = json.NewEncoder(w).Encode(results)
 }
+
+func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error": "Invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+
+	// Validate credentials and assign roles (RBAC)
+	role := ""
+	if req.Username == "admin" && req.Password == "security_password" {
+		role = "Administrator"
+	} else if req.Username == "analyst" && req.Password == "security_password" {
+		role = "Security Analyst"
+	} else if req.Username == "responder" && req.Password == "security_password" {
+		role = "Incident Responder"
+	} else if req.Username == "viewer" && req.Password == "security_password" {
+		role = "Viewer"
+	}
+
+	if role == "" {
+		http.Error(w, `{"error": "Invalid username or password"}`, http.StatusUnauthorized)
+		return
+	}
+
+	// Generate JWT token
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"username": req.Username,
+		"role":     role,
+		"exp":      time.Now().Add(24 * time.Hour).Unix(),
+	})
+
+	tokenString, err := token.SignedString(s.jwtSecret)
+	if err != nil {
+		http.Error(w, `{"error": "Failed to sign token"}`, http.StatusInternalServerError)
+		return
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"token":    tokenString,
+		"role":     role,
+		"username": req.Username,
+	})
+}
+
+func (s *Server) handleTenants(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	orgs := s.tenantMgr.GetOrganizations()
+	_ = json.NewEncoder(w).Encode(orgs)
+}
+
+func (s *Server) handlePlugins(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	plugs := s.pluginMgr.GetPlugins()
+	_ = json.NewEncoder(w).Encode(plugs)
+}
+
+func (s *Server) handleUpdates(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	history := s.updateMgr.GetUpdateHistory()
+	_ = json.NewEncoder(w).Encode(history)
+}
+
+func (s *Server) handleServices(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	services := s.srvInventory.GetDiscoveredServices()
+	_ = json.NewEncoder(w).Encode(services)
+}
+
+func (s *Server) handleTriggerUpdate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		Signature string `json:"signature"`
+		Integrity string `json:"integrity"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error": "Invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+
+	err := s.updateMgr.TriggerOneClickUpdate(req.Signature, req.Integrity)
+	if err != nil {
+		http.Error(w, fmt.Sprintf(`{"error": "%s"}`, err.Error()), http.StatusBadRequest)
+		return
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]string{"status": "applied"})
+}
+
+func (s *Server) handleAgentPolicy(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		AgentName string `json:"agent_name"`
+		Policy    string `json:"policy"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error": "Invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+
+	err := s.agentMgr.ConfigureAgentPolicy(req.AgentName, req.Policy)
+	if err != nil {
+		http.Error(w, fmt.Sprintf(`{"error": "%s"}`, err.Error()), http.StatusNotFound)
+		return
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]string{"status": "configured"})
+}
+
+func (s *Server) handleProtectionStats(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+		return
+	}
+
+	stats := s.wafProtect.GetStats()
+	_ = json.NewEncoder(w).Encode(stats)
+}
+
+func (s *Server) handleAIKey(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		key := s.socTeam.GetAIClient().GetAPIKey()
+		_ = json.NewEncoder(w).Encode(map[string]string{"api_key": key})
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var req struct {
+			APIKey string `json:"api_key"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, `{"error": "Invalid request body"}`, http.StatusBadRequest)
+			return
+		}
+
+		// Update dynamically
+		s.socTeam.GetAIClient().SetAPIKey(req.APIKey)
+
+		// Persist to .env file
+		_ = ioutil.WriteFile(".env", []byte("NVIDIA_API_KEY="+req.APIKey+"\n"), 0644)
+
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "updated"})
+		return
+	}
+
+	http.Error(w, `{"error": "Method not allowed"}`, http.StatusMethodNotAllowed)
+}
+
+
+
+

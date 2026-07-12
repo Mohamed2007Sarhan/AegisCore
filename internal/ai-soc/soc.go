@@ -7,12 +7,14 @@ import (
 
 	"security-core/internal/agent-orchestrator"
 	"security-core/internal/logger"
+	"security-core/internal/ai-client"
 )
 
 type SOCTeam struct {
 	log          *logger.Logger
 	orchestrator *agent_orchestrator.Orchestrator
 	whitelist    map[string]bool
+	aiClient     *aiclient.AIClient
 }
 
 func NewSOCTeam(log *logger.Logger, orch *agent_orchestrator.Orchestrator) *SOCTeam {
@@ -25,6 +27,7 @@ func NewSOCTeam(log *logger.Logger, orch *agent_orchestrator.Orchestrator) *SOCT
 		log:          log.WithComponent("autonomous-soc-team"),
 		orchestrator: orch,
 		whitelist:    whitelist,
+		aiClient:     aiclient.NewAIClient(log),
 	}
 }
 
@@ -71,7 +74,13 @@ func (s *SOCTeam) AnalyzeIncident(incidentID string, description string, source 
 		})
 	} else if strings.Contains(strings.ToLower(description), "malware") || strings.Contains(strings.ToLower(description), "ransom") || strings.Contains(strings.ToLower(description), "encryption") {
 		malSeverity = "critical"
-		malMessage = "Binary behavior shows indicators of unauthorized system file encryption."
+		// Call Nvidia GLM-5.2 Model for real threat intelligence assessment
+		opinion, err := s.aiClient.Complete("Analyze this potential security compromise and provide a summary: " + description)
+		if err == nil && opinion != "" {
+			malMessage = opinion
+		} else {
+			malMessage = "Binary behavior shows indicators of unauthorized system file encryption."
+		}
 	}
 
 	s.orchestrator.PostOpinion(incidentID, agent_orchestrator.AgentOpinion{
@@ -106,4 +115,8 @@ func (s *SOCTeam) AnalyzeIncident(incidentID string, description string, source 
 	})
 
 	return fmt.Sprintf("Verdict: %s (Confidence: %.2f)\n%s", finalSev, confidence, summary)
+}
+
+func (s *SOCTeam) GetAIClient() *aiclient.AIClient {
+	return s.aiClient
 }
