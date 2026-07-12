@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
             dom.userAvatarLbl.textContent = state.username.charAt(0).toUpperCase();
             loadTab(state.activeTab);
             startWebSocket();
+            checkOnboarding();
         } else {
             dom.loginScreen.style.display = 'flex';
             dom.appShell.style.display = 'none';
@@ -405,6 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="panel-header">
                 <h2>Incident Center</h2>
                 <p>Reconstruct timelines and evidence of correlated alarms.</p>
+                <button class="btn-sm btn-approve" style="margin-top: 10px;" onclick="exportIncidentsCSV()">Export CSV Report</button>
             </div>
             <div class="card">
                 <div class="tbl-container">
@@ -1618,18 +1620,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.removeChild(link);
     };
 
-    // Modify renderIncidents to support Export buttons
-    const originalRenderIncidents = renderIncidents;
-    renderIncidents = () => {
-        originalRenderIncidents();
-        const header = dom.mainContent.querySelector('.panel-header');
-        const exportBtn = document.createElement('button');
-        exportBtn.className = "btn-sm btn-approve";
-        exportBtn.style.marginTop = "10px";
-        exportBtn.textContent = "Export CSV Report";
-        exportBtn.onclick = exportIncidentsCSV;
-        header.appendChild(exportBtn);
-    };
+
 
     const renderServiceInventory = () => {
         dom.mainContent.innerHTML = `
@@ -1965,13 +1956,6 @@ document.addEventListener('DOMContentLoaded', () => {
             status.textContent = "❌ Failed to save API Key.";
             status.style.color = "var(--critical-color)";
         });
-    };
-
-    // Initialize Page
-    const originalInitSession = initSession;
-    initSession = () => {
-        originalInitSession();
-        checkOnboarding();
     };
 
     initSession();
