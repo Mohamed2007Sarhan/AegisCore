@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: security-core-config
+  namespace: security-platform
+data:
+  CLUSTER_MODE: "distributed"
+  DB_HOST: "postgres-cluster-service.security-platform.svc.cluster.local"
+  LOG_LEVEL: "info"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: security-core-secrets
+  namespace: security-platform
+type: Opaque
+data:
+  JWT_SECRET: "bXktc3VwZXItc2VjcmV0LWp3dC1rZXktZm9yLTIwMjY=" # my-super-secret-jwt-key-for-2026 base64
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: security-core-node
+  namespace: security-platform
+  labels:
+    app: security-core
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: security-core
+  template:
+    metadata:
+      labels:
+        app: security-core
+    spec:
+      containers:
+      - name: security-core
+        image: security-core:latest
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: security-core-config
+        - secretRef:
+            name: security-core-secrets
+        resources:
+          limits:
+            cpu: "2"
+            memory: 4Gi
+          requests:
+            cpu: "1"
+            memory: 2Gi
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: security-core-service
+  namespace: security-platform
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 8080
+    targetPort: 8080
+  selector:
+    app: security-core

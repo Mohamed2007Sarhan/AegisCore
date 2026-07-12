@@ -1,0 +1,21 @@
+Enterprise Autonomous Security Platform Dependency Attributions:
+
+1. CrowdSec
+   - License: MIT License
+   - Source: github.com/crowdsecurity/crowdsec
+   - Purpose: Threat intelligence, IP reputation list integration.
+
+2. Suricata
+   - License: GNU GPL v2
+   - Source: github.com/OISF/suricata
+   - Purpose: Intrusion Detection System (IDS) alerts normalization.
+
+3. Zeek
+   - License: BSD 3-Clause License
+   - Source: github.com/zeek/zeek
+   - Purpose: Network telemetry log parsing.
+
+4. Wazuh
+   - License: GNU GPL v2
+   - Source: github.com/wazuh/wazuh
+   - Purpose: Host integrity and security events collection.

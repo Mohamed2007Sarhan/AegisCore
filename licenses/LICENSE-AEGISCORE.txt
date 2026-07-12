@@ -1,0 +1,22 @@
+Proprietary License & Terms of Use for AegisCore
+
+Software Name: AegisCore
+All Rights Reserved © 2026
+
+1. OWNERSHIP AND LICENSING
+--------------------------
+AegisCore is a proprietary security operations platform. All source code, architectural designs, and features remain the exclusive property of the original author. No implicit transfer of rights is granted under this agreement.
+
+2. RESTRICTIONS ON USE AND RE-DISTRIBUTION
+------------------------------------------
+* No individual, entity, or third party has the right to upload, re-publish, host, or distribute AegisCore (either in source form or compiled binary format) under their own name or brand without the prior explicit written permission of the author.
+* Simple re-branding, renaming, or shallow cosmetic modifications to the code structure do NOT qualify for independent ownership.
+
+3. DERIVATIVE WORKS
+-------------------
+* Third parties are permitted to build derivative works or modify this project for their own use ONLY if they introduce substantial, significant, and core architectural changes.
+* Any derived version must retain clear and visible attribution to the original AegisCore codebase.
+
+4. DISCLAIMER OF WARRANTY
+-------------------------
+AegisCore is provided "AS IS", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and non-infringement.

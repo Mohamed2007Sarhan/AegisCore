@@ -1,0 +1,28 @@
+database:
+  host: "localhost"
+  port: 5432
+  username: "postgres"
+  password: "security_password"
+  dbname: "security_events"
+
+api:
+  port: 8090
+  authentication:
+    jwt_secret: "super-secure-security-core-secret-key-1234"
+    token_expiry_hours: 24
+
+collectors:
+  suricata:
+    enabled: true
+    eve_path: "c:/logs/suricata/eve.json"
+  zeek:
+    enabled: true
+    log_dir: "c:/logs/zeek/logs"
+  wazuh:
+    enabled: true
+    alerts_path: "c:/logs/wazuh/alerts.json"
+  crowdsec:
+    enabled: true
+    lapi_url: "http://localhost:8080"
+    api_key: "security_core_bouncer_key"
+    poll_interval_seconds: 10

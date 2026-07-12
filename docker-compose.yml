@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  database:
+    image: timescale/timescaledb:latest-pg16
+    container_name: security-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: security_password
+      POSTGRES_DB: security_events
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d security_events"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  security-core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: security-core
+    ports:
+      - "8090:8090"
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ./configs/config.yaml:/app/configs/config.yaml
+      # Read-only mounts for log collectors (adjust as needed in host environments)
+      - ./logs/suricata:/logs/suricata:ro
+      - ./logs/zeek:/logs/zeek:ro
+      - ./logs/wazuh:/logs/wazuh:ro
+    environment:
+      - DB_HOST=database
+    command: ["--config", "/app/configs/config.yaml"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
